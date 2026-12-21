@@ -219,10 +219,12 @@ function launchFixture(name = "createV2", inner = false) {
   const read = [];
   const rpc = {
     getSignaturesForAddress: async () => rows,
-    getParsedTransaction: async (signature) => {
+    getParsedTransaction: async (signature, config) => {
+      assert.equal(config.maxSupportedTransactionVersion, 1);
       read.push(signature);
       const instructions = signature === "launch" ? [ix] : [];
       return {
+        version: 1,
         transaction: {
           signatures: [signature],
           message: { accountKeys: [], instructions: inner ? [] : instructions },

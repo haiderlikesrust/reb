@@ -15,7 +15,7 @@ The layout follows [Lev's runbook](https://github.com/haiderlikesrust/lev/blob/m
 
 Use a dedicated creator wallet with no other coins or fee-sharing arrangements. Launch Reboost with ticker BOOST through [Pump.fun](https://pump.fun/) using a standard SOL pair with creator fees. Disable cashback and special modes. Record the mint and token creation signature. Review the [Pump program documentation](https://github.com/pump-fun/pump-public-docs) for supported instructions.
 
-Set MINT and RPC_URL (archival Solana mainnet RPC with parsed v0 transactions). Keep PAYOUTS_ENABLED false and redeploy. Leave CREATOR and LAUNCH_SIGNATURE blank. The worker reads the creator from the bonding curve, checks any supplied keypair and discovers the finalized Pump create or createV2 instruction for this mint. It saves the signature as data.launchSignature in PostgreSQL. Optional CREATOR and LAUNCH_SIGNATURE values act as checks. An unverified launch or mismatched creator stops processing. Existing indexed mints resume from their stored checkpoints.
+Set MINT and RPC_URL (archival Solana mainnet RPC with parsed legacy, v0 and v1 transactions). Keep PAYOUTS_ENABLED false and redeploy. Leave CREATOR and LAUNCH_SIGNATURE blank. The worker reads the creator from the bonding curve, checks any supplied keypair and discovers the finalized Pump create or createV2 instruction for this mint. It saves the signature as data.launchSignature in PostgreSQL. Optional CREATOR and LAUNCH_SIGNATURE values act as checks. An unverified launch or mismatched creator stops processing. Existing indexed mints resume from their stored checkpoints.
 
 Verify the Pump link, top ten balances, prices, blacklist behavior, fee vaults and historical coverage against independent transaction data.
 
