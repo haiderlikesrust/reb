@@ -168,3 +168,128 @@ test("X account only links to a profile on x.com", () => {
   ])
     assert.equal(profile(value), null);
 });
+import { creatorConfig, resolveCreator } from "./lib/chain.mjs";
+
+test("creator is discovered without secrets and the signer must match the curve", async () => {
+  const pair = Keypair.generate(),
+    mint = key();
+  const sdk = { fetchBondingCurve: async () => ({ creator: pair.publicKey }) };
+  const env = { CREATOR_SECRET: bs58.encode(pair.secretKey) };
+  assert.equal(creatorConfig({}).user, null);
+  assert.equal(creatorConfig(env).signer, null);
+  assert.ok(creatorConfig(env).user.equals(pair.publicKey));
+  assert.ok(
+    creatorConfig({ ...env, PAYOUTS_ENABLED: "true" }).signer.publicKey.equals(
+      pair.publicKey,
+    ),
+  );
+  assert.ok((await resolveCreator(sdk, mint, null)).equals(pair.publicKey));
+  assert.ok(
+    (await resolveCreator({}, mint, null, String(pair.publicKey))).equals(
+      pair.publicKey,
+    ),
+  );
+  await assert.rejects(resolveCreator(sdk, mint, key()), /does not match/);
+  assert.throws(
+    () => creatorConfig({ ...env, CREATOR: String(key()) }),
+    /mismatch/,
+  );
+  assert.throws(() => creatorConfig({ PAYOUTS_ENABLED: "true" }), /require/);
+  assert.throws(() => creatorConfig({ CREATOR_SECRET: "invalid" }), /base58/);
+});
+
+function launchFixture(name = "createV2", inner = false) {
+  const mint = key(),
+    pump = getPumpProgram(null);
+  const ix = {
+    programId: pump.programId,
+    accounts: [mint],
+    data: bs58.encode(
+      Uint8Array.from(
+        pump.idl.instructions.find((i) => i.name === name).discriminator,
+      ),
+    ),
+  };
+  const rows = [
+    { signature: "trade" },
+    { signature: "launch" },
+    { signature: "dust" },
+    { signature: "failed", err: {} },
+  ];
+  const read = [];
+  const rpc = {
+    getSignaturesForAddress: async () => rows,
+    getParsedTransaction: async (signature) => {
+      read.push(signature);
+      const instructions = signature === "launch" ? [ix] : [];
+      return {
+        transaction: {
+          signatures: [signature],
+          message: { accountKeys: [], instructions: inner ? [] : instructions },
+        },
+        meta: {
+          err: null,
+          preTokenBalances: [],
+          postTokenBalances: [],
+          innerInstructions: inner ? [{ instructions }] : [],
+        },
+      };
+    },
+  };
+  return { mint, ix, read, rpc, rows };
+}
+for (const name of ["create", "createV2"])
+  test(
+    "discovers " + name + " and resumes without replaying creation",
+    async () => {
+      const { mint, rpc, read } = launchFixture(name, name === "createV2");
+      const s = fresh(1000n),
+        creator = String(key());
+      let checkpoint;
+      assert.equal(
+        await sync(
+          rpc,
+          mint,
+          creator,
+          s,
+          async (data) => {
+            checkpoint = structuredClone(data);
+          },
+          "",
+        ),
+        true,
+      );
+      assert.equal(checkpoint.launchSignature, "launch");
+      assert.equal(checkpoint.cursor, "launch");
+      assert.equal(s.cursor, "trade");
+      assert.deepEqual(read, ["dust", "launch", "trade"]);
+      read.length = 0;
+      await sync(rpc, mint, creator, checkpoint, async () => {}, "launch");
+      assert.deepEqual(read, ["trade"]);
+      await assert.rejects(
+        sync(rpc, mint, creator, checkpoint, async () => {}, "other"),
+        /conflicts/,
+      );
+    },
+  );
+test("wrong mint, unrelated program, truncated history or wrong launch pin cannot start a ledger", async () => {
+  for (const mode of ["mint", "program", "pruned", "pin"]) {
+    const { mint, rpc, ix, rows } = launchFixture();
+    if (mode === "mint") ix.accounts = [key()];
+    if (mode === "program") ix.programId = key();
+    if (mode === "pruned") rows.splice(1);
+    const state = fresh(1000n);
+    await assert.rejects(
+      sync(
+        rpc,
+        mint,
+        "creator",
+        state,
+        async () => assert.fail(),
+        mode === "pin" ? "other" : "",
+      ),
+      /not found|mismatch/,
+    );
+    assert.equal(state.cursor, null);
+  }
+});
