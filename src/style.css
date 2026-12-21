@@ -913,3 +913,15 @@ section {
     font-size: 24px;
   }
 }
+
+.funding {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  align-items: center;
+  color: #a6b1ae;
+  font-size: 14px;
+  margin: -4px 4px 22px;
+}
+.funding b { color: #87efac; margin-left: 5px; }
+.funding span:last-child { margin-left: auto; }

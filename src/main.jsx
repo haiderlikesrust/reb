@@ -65,7 +65,7 @@ const steps = [
   ],
   [
     "Buy back and boost",
-    "Creator fees fund market buys of $BOOST. We send the purchased tokens to eligible wallets until their entry reaches the target or total holdings reach 3.5% of supply. Rewards depend on available fees and execution price.",
+    "Creator fees and allocated dev wallet SOL fund market buys of $BOOST. We send the purchased tokens to eligible wallets until their entry reaches the target or total holdings reach 3.5% of supply. Rewards depend on available funds and execution price.",
   ],
   [
     "Keep holding",
@@ -124,9 +124,9 @@ function App() {
     [
       Coins,
       "Creator fees",
-      fmt(fees, 4),
+      fees == null ? "?" : fmt(fees, 4),
       "SOL",
-      "Available SOL in the creator vaults",
+      "Unclaimed SOL on the curve and in creator vaults",
     ],
     [
       Target,
@@ -285,6 +285,13 @@ function App() {
             </div>
           ))}
         </div>
+        {!preview && data.walletBalance != null && (
+          <div className="funding">
+            <span>Dev wallet <b>{fmt(data.walletBalance, 4)} SOL</b></span>
+            <span>Buyback budget <b>{data.buyBudget == null ? "Pending" : fmt(data.buyBudget, 4) + " SOL"}</b></span>
+            <span>{!data.payoutsEnabled ? "Payouts paused" : data.status}</span>
+          </div>
+        )}
         <section>
           <div className="head">
             <h2>

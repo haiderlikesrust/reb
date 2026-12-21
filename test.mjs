@@ -295,3 +295,16 @@ test("wrong mint, unrelated program, truncated history or wrong launch pin canno
     assert.equal(state.cursor, null);
   }
 });
+import { funding, debit } from "./lib/chain.mjs";
+test("wallet allocation survives restart and excludes fees and reserve", () => {
+  const s = {credit: "5000000"};
+  assert.equal(funding(s, 100000000n, false, true), 5000000n);
+  assert.equal(funding(s, 100000000n, true, false), 80000000n);
+  assert.equal(s.walletAllocation, undefined);
+  assert.equal(funding(s, 100000000n, true, true), 80000000n);
+  debit(s, 10000000n);
+  assert.equal(s.walletSpent, "5000000");
+  assert.equal(funding(JSON.parse(JSON.stringify(s)), 200000000n, true, true), 70000000n);
+  assert.equal(funding(s, 19000000n, true, true), 0n);
+  assert.equal(funding(s, 50000000n, false, true), 0n);
+});

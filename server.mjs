@@ -36,6 +36,7 @@ if (pool) {
     const tick = await engine();
     worker = (async () => {
       while (!stopping) {
+        let catchingUp = false;
         const c = await pool.connect();
         try {
           active = (
@@ -47,7 +48,7 @@ if (pool) {
             const state = (
               await c.query("select data from reboost where mint=$1", [MINT])
             ).rows[0]?.data;
-            await tick(state, (s) =>
+            catchingUp = await tick(state, (s) =>
               c.query(
                 "insert into reboost values ($1,$2) on conflict(mint) do update set data=excluded.data",
                 [MINT, s],
@@ -65,7 +66,7 @@ if (pool) {
           c.release(true);
         }
         if (!stopping)
-          await new Promise((r) => setTimeout(r, active ? 5000 : 500));
+          await new Promise((r) => setTimeout(r, active && !catchingUp ? 5000 : 500));
       }
     })();
     worker.catch(() => process.exit(1));
@@ -107,7 +108,7 @@ const server = http.createServer(async (req, res) => {
           mint: MINT,
           xUrl,
           status: "Waiting for sync",
-          fees: 0,
+          fees: null,
           target: 0,
           rows: [],
           history: [],
@@ -118,7 +119,10 @@ const server = http.createServer(async (req, res) => {
         xUrl,
         status: Date.now() - s.updated > 90000 ? "Sync delayed" : s.status,
         updated: s.updated,
-        fees: s.fees,
+        fees: s.walletBalance == null ? null : s.fees,
+        walletBalance: s.walletBalance,
+        buyBudget: s.buyBudget,
+        payoutsEnabled: s.payoutsEnabled,
         decimals: s.decimals,
         history: s.history.slice(0, 500),
         ...rank(s),
