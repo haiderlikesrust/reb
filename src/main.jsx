@@ -289,7 +289,10 @@ function App() {
           <div className="funding">
             <span>Dev wallet <b>{fmt(data.walletBalance, 4)} SOL</b></span>
             <span>Buyback budget <b>{data.buyBudget == null ? "Pending" : fmt(data.buyBudget, 4) + " SOL"}</b></span>
-            <span>{!data.payoutsEnabled ? "Payouts paused" : data.status}</span>
+            <span>{!data.payoutsEnabled ? "Payouts paused" :
+              data.status === "Syncing" && data.remaining > 0
+                ? `Syncing · ${fmt(data.remaining)} transactions left`
+                : data.status}</span>
           </div>
         )}
         <section>

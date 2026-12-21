@@ -308,3 +308,27 @@ test("wallet allocation survives restart and excludes fees and reserve", () => {
   assert.equal(funding(s, 19000000n, true, true), 0n);
   assert.equal(funding(s, 50000000n, false, true), 0n);
 });
+import { revalidate } from "./lib/chain.mjs";
+test("a busy mint must reach a verified head with unchanged recipient and sufficient room", async () => {
+  const recipient = String(key());
+  const s = sample();
+  move(account(s, recipient), 100n, 600n);
+  s.cursor = "a";
+  const rpc = {
+    getSignaturesForAddress: async (_, { limit }) =>
+      [{signature:"b", err:{}}, {signature:"a"}].slice(0, limit),
+    getParsedTokenAccountsByOwner: async () => ({
+      value: [{account:{data:{parsed:{info:{tokenAmount:{amount:"100"}}}}}}],
+    }),
+  };
+  const check = (units) => revalidate(rpc, key(), s, {recipient, units}, async () => {});
+  assert.equal(await check("50"), true);
+  assert.equal(s.cursor, "b");
+  s.cursor = "a";
+  assert.equal(await check("251"), false);
+  s.cursor = "a";
+  s.accounts[recipient].banned = true;
+  assert.equal(await check("50"), false);
+  rpc.getParsedTokenAccountsByOwner = async () => ({value:[]});
+  assert.equal(await check("50"), false);
+});
