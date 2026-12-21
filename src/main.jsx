@@ -539,7 +539,7 @@ function TokenBar({ mint }) {
               }
             }}
           >
-            {copied ? "Copied!" : short(mint)}
+              {copied ? "Copied!" : mint}
             {copied ? <Check size={15} /> : <Copy size={15} />}
           </button>
           <a

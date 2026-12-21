@@ -12,6 +12,7 @@ COPY --from=build /app/node_modules node_modules
 COPY --from=build /app/dist dist
 COPY package.json server.mjs ./
 COPY lib lib
+RUN node -e "import('./lib/chain.mjs').catch(e=>{console.error(e.message);process.exit(1)})"
 RUN mkdir /app/static && chown node:node /app/static
 USER node
 EXPOSE 3000

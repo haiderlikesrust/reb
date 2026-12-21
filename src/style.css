@@ -776,6 +776,9 @@ section {
 }
 .mint-note,
 .mint {
+  overflow-wrap: anywhere;
+  min-width: 0;
+  font-size: 13px;
   margin-left: auto;
 }
 .mint {

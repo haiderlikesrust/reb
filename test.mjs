@@ -5,7 +5,7 @@ import { account, move, rank, fresh } from "./lib/rules.mjs";
 import { affordable } from "./lib/chain.mjs";
 import { indexTx, sync } from "./lib/indexer.mjs";
 import { Keypair } from "@solana/web3.js";
-import { getPumpProgram } from "@pump-fun/pump-sdk";
+import { getPumpProgram } from "./lib/pump.mjs";
 import bs58 from "bs58";
 const key = () => Keypair.generate().publicKey;
 function sample() {
