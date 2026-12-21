@@ -8,6 +8,8 @@ RUN npm run build && npm prune --omit=dev --no-audit --no-fund
 FROM node:22-bookworm-slim
 WORKDIR /app
 ENV NODE_ENV=production PORT=3000 DATABASE_REQUIRED=true STATIC_DIR=/app/static
+# Reboost's one-time allocation. Trading still requires explicit PAYOUTS_ENABLED=true.
+ENV USE_DEV_WALLET_FOR_MINT=FPxJZH3trYZrnw8Ug3J4Hq3c5ceVpEezHsi6w4YRpump
 COPY --from=build /app/node_modules node_modules
 COPY --from=build /app/dist dist
 COPY package.json server.mjs ./

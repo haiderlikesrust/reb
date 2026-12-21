@@ -118,6 +118,7 @@ const server = http.createServer(async (req, res) => {
         mint: MINT,
         xUrl,
         status: Date.now() - s.updated > 90000 ? "Sync delayed" : s.status,
+        remaining: s.remaining,
         updated: s.updated,
         fees: s.walletBalance == null ? null : s.fees,
         walletBalance: s.walletBalance,
@@ -139,6 +140,7 @@ const server = http.createServer(async (req, res) => {
     if (!file) return json({}, 404);
     const bytes = await readFile(file);
     res.writeHead(200, {
+      "Cache-Control": file === "dist/index.html" ? "no-store" : "no-cache",
       "Content-Type": mime[file.split(".").at(-1)],
       "X-Content-Type-Options": "nosniff",
       "Content-Security-Policy": `default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'`,
