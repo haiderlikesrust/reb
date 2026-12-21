@@ -1,0 +1,9 @@
+*
+!package*.json
+!server.mjs
+!lib
+!index.html
+!src
+!public
+!deploy
+!art
